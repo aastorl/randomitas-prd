@@ -5,9 +5,9 @@
 **Role:** Independent product creator and iOS developer — product scope, workflow design, implementation, functional validation and release iteration  
 **Platform:** iOS, Swift, SwiftUI, Core Data  
 **App:** [Randomitas on the App Store](https://apps.apple.com/ar/app/randomitas/id6761005880)  
-**Evidence:** [Historical 1.0 PRD](README.md) · [Retrospective requirements](docs/REQUIREMENTS.md) · [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md) · [QA traceability](docs/QA_TRACEABILITY.md)
+**Evidence:** [Historical 1.0 PRD](README.md) · [PRD review](docs/PRD_REVIEW.md) · [Requirements](docs/REQUIREMENTS.md) · [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md) · [QA traceability](docs/QA_TRACEABILITY.md) · [CV evidence](docs/CV_EVIDENCE.md)
 
-> **Evidence boundary (December 2026).** Randomitas is a published iOS product; its creator confirmed that **version 1.1 is now available on the App Store**. The private GitHub snapshot independently reviewed for this portfolio ends at commit `543bf26` (27 October 2026), and its Xcode project still declares `MARKETING_VERSION = 1.0`. It includes work added after the original 1.0 baseline, but the **exact source revision and feature set shipped in 1.1 were not reconciled against an App Store build**. Accordingly, later capabilities below are identified as **observed in the audited source**, not automatically attributed to the released 1.1 build. The requirements are retrospective; no user research or business KPIs are invented.
+> **Evidence boundary (8 December 2026).** The Spanish App Store lists **Randomitas 1.1** and describes roulette, list sharing, backup export/import, item notes and interface improvements. The audited private source is now commit `19a544dcc655f83be8d63d47202c9b86f76cd0ff` (8 December 2026), which updates the app target to **1.1 / build 2**. The store listing and source agree on the major feature set, but the signed App Store binary was not independently linked to that exact commit. Requirements and priorities below are **retrospective portfolio analysis**, not historical Jira records. Test source, isolated execution logs and proposed QA are distinguished throughout. No adoption, revenue or user-research outcomes are invented.
 
 ## 1. The problem
 
@@ -35,7 +35,7 @@ The original 1.0 experience established the core loop:
 
 ```text
 Create a decision collection
-  → Add named options (including nested groups)
+  → Add named options (including nested groups and optional notes)
   → Hide anything temporarily ineligible
   → Randomize the current visible level
   → See the result
@@ -58,9 +58,18 @@ The **offline-first** choice served the main use case: users could make and reus
 
 These constraints connect product intent to functional validation: a result is useful only if it respects the user's actual eligibility rules.
 
-## 3. Product evolution visible after the 1.0 baseline
+## 3. Evolution from 1.0 to 1.1
 
-The audited repository records additional work through September–October 2026. These are **source-observed changes**, not a verified list of 1.1 release notes.
+The Spanish App Store version history lists **1.0 (27 March 2026)** and **1.1 (8 December 2026)**. The source history supports a progression from the core local decision flow to roulette presentation, portable file sharing/backup and item notes. The precise signed-build provenance remains unverified.
+
+| Source milestone | Evidence and interpretation |
+| --- | --- |
+| `4a143bf`, 25 March 2026 | Last reachable source commit before the listed 1.0 release; a **proxy**, not a proven signed-build SHA. |
+| `8990e39`, 20 October 2026 | Roulette, hierarchical favorites and image-pipeline/UI changes with expanded test source. |
+| `543bf26`, 27 October 2026 | Portable file backup/import and selected-branch sharing; separate remote-link prototype remains disabled. |
+| `19a544d`, 8 December 2026 | 1.1/build 2 preparation, item notes, Core Data model evolution, compatibility tests, localization and disabled Plus preparation. |
+
+The App Store 1.1 notes advertise roulette, file sharing, backup/import, item notes and interface improvements. This corroborates the **major released features**, while individual source refinements remain code-level evidence.
 
 | Area | Original product need | Observed evolution and trade-off |
 | --- | --- | --- |
@@ -69,7 +78,8 @@ The audited repository records additional work through September–October 2026.
 | **Data portability** | Avoid losing valuable personal collections | A portable `.randomitas` backup/import flow preserves nested items, images, hidden states and eligible favorites. |
 | **Sharing** | Reuse collections with another person | File-based sharing exports selected branches; hidden content requires explicit opt-in and private favorites are excluded. |
 | **Visual performance** | Keep large, image-rich collections usable | Reference-based image loading, thumbnails and lazy gallery cells reduce eager image payload retention. |
-| **Optional link sharing** | Make collection transfer easier | Client and service code exist for expiring links, but the repository explicitly says this service is **not deployed or enabled**. It is **not claimed as a live feature**. |
+| **Item notes (1.1)** | Preserve context beyond an item's title | Optional notes can be edited, shown on the winning result and carried through copies and portable archives; a versioned Core Data model supports existing libraries. |
+| **Optional hosted links / Plus** | Explore later distribution and advanced tools | Client, Worker and purchase preparation exist, but default-off configuration and incomplete production verification mean **neither is claimed as a live service or paid feature**. |
 
 ### Decision 1 — Randomize first, animate second
 
@@ -96,11 +106,15 @@ A saved collection is valuable only if the user can trust it. The audited archiv
 5. Adds independent copies with new IDs; a name conflict at the root becomes a suffixed name instead of overwriting existing content.
 6. Uses a database transaction for imported records and rolls back on failure, with image cleanup.
 
-The audited limits are **200 MiB, 50,000 items and 64 levels**. These are defensive bounds in the code, not tested production scale guarantees.
+The audited limits are **200 MiB, 50,000 items and 64 levels**. Version 1.1 archive nodes also carry optional notes. The normal move/copy workflow has a separate **partial-write risk** when a confirmed replacement performs multiple writes; that risk is not the same as the transactional archive importer. These are defensive bounds in the code, not tested production scale guarantees.
 
 For **sharing**, hidden branches are omitted by default, favorites are excluded and hidden content requires explicit opt-in. The distinction between **backup** and **share** is intentional: preserving one's own state is different from exposing a selection to someone else.
 
-### Decision 3 — Optimize the right part of the image pipeline
+### Decision 3 — Add decision context without breaking existing data
+
+Version 1.1 adds optional **item notes**. The audited implementation limits input to **280 characters and 4,096 UTF-8 bytes**, displays saved notes in the result and preserves them through move/copy and portable archives. It includes a new Core Data model version and compatibility test source for older stores and archive nodes. This is a functional product change: the selected option can carry actionable context, not just a label.
+
+### Decision 4 — Optimize the right part of the image pipeline
 
 A September 2026 internal performance note records a controlled **iPhone 16 simulator, iOS 26, Release-build** comparison using image-rich fixtures:
 
@@ -120,7 +134,7 @@ The same note records that the retained image payload represented by 1,000 folde
 ```text
 Open app → open/create collection → add item
   → validate name and sibling conflict
-  → optionally add image / favorite
+  → optionally add image / note / favorite
   → persist to Core Data
   → return to collection later
 ```
@@ -155,27 +169,29 @@ Choose backup or selected branches
 
 ## 5. Requirements, acceptance criteria and QA
 
-I translated the historical PRD and audited later source into **seven retrospective functional requirements**. They connect the user's goal to observable behavior and validation scenarios.
+I reconciled the historical PRD, the December 1.1 source audit and the App Store listing into **nine retrospective functional requirements**. The QA document maps them to **14 scenarios**; proposed scenarios are not automatically passed tests.
 
-| Requirement | Representative acceptance condition | QA reference |
+| Requirement | Focus | QA |
 | --- | --- | --- |
-| **FR-01 — Collection management** | Valid item persists; empty/duplicate sibling names are rejected | QA-01 / QA-02 |
-| **FR-02 — Eligibility and randomization** | Only visible eligible children participate; empty scope does not produce a result | QA-03 / QA-04 |
-| **FR-03 — Favorites, hidden and navigation** | Hiding a parent removes branch favorites; valid favorites resolve to their current path | QA-05 / QA-06 |
-| **FR-04 — Persistence and history** | Content survives relaunch; recent valid results remain accessible within 24 hours | QA-07 |
-| **FR-05 — Organization and batch operations** | Move/copy respects hierarchy, cycle prevention and destination-name conflicts | QA-08 |
-| **FR-06 — Portable backup and sharing** | Valid archive previews and imports additively; corrupt archives do not modify the library | QA-09 / QA-10 |
-| **FR-07 — Presentation and image resilience** | Classic/roulette show the same preselected winner; image-rich collections avoid eager payload loading | QA-11 / QA-12 |
+| **FR-01** | Nested item creation, editing and name validation | QA-01 |
+| **FR-02** | Hidden ancestry and draw eligibility | QA-02 / QA-03 |
+| **FR-03** | Classic/roulette result lifecycle and 24-hour history | QA-04 / QA-05 / QA-13 |
+| **FR-04** | Favorites, search and presentation preferences | QA-06 |
+| **FR-05** | Batch actions and safe move/copy constraints | QA-07 / QA-08 |
+| **FR-06** | Image persistence and loading | QA-09 / QA-13 |
+| **FR-07** | File sharing, backup and additive import | QA-10 / QA-11 |
+| **FR-08** | Optional notes and legacy-data compatibility | QA-12 |
+| **FR-09** | Default-off optional services and feature activation | QA-14 |
 
 **Full artifacts:** [Requirements](docs/REQUIREMENTS.md) · [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md) · [QA traceability](docs/QA_TRACEABILITY.md).
 
 ## 6. QA and delivery evidence
 
-The private source contains unit tests, Swift Testing suites and UI-test source for hierarchy/path handling, favorites, selection mode, batch addition, archive round-trips, image pipeline and roulette state. Some tests exercise 1,000 or 10,000 synthetic items; those are **test fixture sizes**, not production user counts.
+The private source contains Swift Testing and UI-test cases for hierarchy/path handling, favorites, selection mode, archives, item-note compatibility, image loading and roulette state. Synthetic 1,000/10,000-item fixtures are **not** user counts.
 
-The September image-pipeline note records 34 passing tests for its isolated validation. The **full current suite was not executed as part of this portfolio audit**, and no complete App Store/TestFlight release evidence was linked to the October source snapshot. Accordingly, the 12-scenario QA matrix is a **traceability and regression plan**, not a declaration that all 12 passed.
+The December audit found an isolated **iPad simulator smoke log reporting 1 passed / 0 failed** for a note-editor/rotation case, and executed **6 mocked Worker tests**; neither proves a complete app regression pass or deployed sharing service. The September image-pipeline note reports **34 passing tests** for its isolated run, with raw result bundles unavailable for independent reopening. The **current full app suite was not verified as executed**. All 14 scenarios remain a traceability/regression plan with evidence labels, not 14 claimed passes.
 
-The product's public release and owner-confirmed 1.1 availability demonstrate iteration and delivery. A future release-evidence pass should reconcile the shipped Xcode version/build with a commit SHA, capture the 1.1 release notes and confirm which later features were included.
+A future release-evidence pass should link the App Store 1.1 signed build to its exact source SHA and preserve device acceptance results.
 
 ## 7. Outcomes and lessons
 
@@ -184,7 +200,8 @@ The product's public release and owner-confirmed 1.1 availability demonstrate it
 - Independently created and published an iOS utility product.
 - Turned a recurring decision problem into a reusable, offline-first workflow.
 - Managed nontrivial business rules around visibility, favorites, hierarchy, move/copy and history.
-- Expanded the source implementation with visual choice presentation, portability and non-destructive import safeguards.
+- Iterated from the 1.0 core loop to a published 1.1 release advertising roulette, portable collection files, optional notes and UI refinements.
+- Expanded the source implementation with visual choice presentation, portability, data compatibility and non-destructive archive import safeguards.
 - Connected requirements, edge cases, code-level evidence and a regression plan.
 - Documented a controlled image-loading optimization with specific test conditions and limitations.
 
@@ -193,13 +210,13 @@ The product's public release and owner-confirmed 1.1 availability demonstrate it
 - Measured user retention, activation, engagement or revenue.
 - Validated personas or formal stakeholder interviews.
 - A deployed public link-sharing backend.
-- That every October source feature shipped in version 1.1.
+- That every code-level refinement or optional service was included in the signed 1.1 build; the exact binary-to-commit mapping remains unverified.
 - Full-suite test execution or production performance results without corresponding evidence.
 - Management of an engineering team or formal corporate Product Owner title.
 
 ### What I learned
 
-**Simple interfaces can require careful functional rules.** A random result is only trustworthy when hidden ancestors, current scope and state changes are handled consistently. **Data portability is a product feature, not just an export button.** Preview, conflict handling and rollback protect user trust. **Visual delight should not compromise correctness.** The roulette displays an already-selected winner and records it only when revealed. **A published release and an audited source snapshot are different evidence.** Both matter, but they must be reconciled before making exact release claims.
+**Simple interfaces can require careful functional rules.** A random result is only trustworthy when hidden ancestors, current scope and state changes are handled consistently. **Data portability is a product feature, not just an export button.** Preview, conflict handling and rollback protect user trust. **Visual delight should not compromise correctness.** The roulette displays an already-selected winner and records it only when revealed. **A published release and an audited source snapshot are different evidence.** The App Store notes corroborate the major 1.1 features, but a signed build-to-commit mapping remains the strongest release provenance.
 
 ## 8. Professional relevance
 
@@ -216,8 +233,10 @@ These are capabilities demonstrated through **independent product ownership and 
 
 - [Randomitas on the App Store](https://apps.apple.com/ar/app/randomitas/id6761005880)
 - [Historical 1.0 PRD](README.md)
+- [PRD review](docs/PRD_REVIEW.md)
+- [CV-ready evidence](docs/CV_EVIDENCE.md)
 - [Retrospective requirements](docs/REQUIREMENTS.md)
 - [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md)
 - [QA traceability](docs/QA_TRACEABILITY.md)
 
-**Source basis:** historical public PRD; private source snapshot `aastorl/Randomitas` at `543bf26` (27 October 2026), including `RandomitasArchive.swift`, `ArchiveImporter.swift`, `ShuffleVisualStyle.swift`, `ShuffleResultSheet.swift`, `SharedLinksService.swift` and test source; internal `docs/image-performance-2026-09-15.md`. The private source and unpublished artifacts are not exposed here.
+**Source basis:** historical public PRD; private source snapshot `aastorl/Randomitas` at `19a544d` (8 December 2026), including `RandomitasArchive.swift`, `ArchiveImporter.swift`, `ShuffleVisualStyle.swift`, `ShuffleResultSheet.swift`, `ItemNoteField.swift`, `SharedLinksService.swift` and test source; internal `docs/image-performance-2026-09-15.md`. The private source and unpublished artifacts are not exposed here.
