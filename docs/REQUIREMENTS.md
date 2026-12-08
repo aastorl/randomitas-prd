@@ -6,7 +6,7 @@
 
 ## 1. Evidence scope
 
-The historical PRD documents **1.0**. This document consolidates the core behavior from that PRD and a later **private GitHub source snapshot** at commit `543bf26` (27 October 2026). The creator confirmed a public **1.1 release** in December 2026, but the reviewed Xcode project still declares marketing version 1.0. Consequently, this is a **retrospective functional baseline for observed code**, not a verified list of 1.1 shipped features.
+The public historical PRD documents the **1.0 concept**. The audited private source at `19a544d` (8 December 2026) prepares **1.1 / build 2**; the Spanish App Store lists 1.1 and advertises roulette, file sharing, backup/import, item notes and UI refinements. Exact signed-build-to-commit provenance is unavailable. These requirements reconstruct current behavior and are **not historical approved tickets**.
 
 ### Product promise
 
@@ -18,17 +18,19 @@ Everyday deciders, social planners and structured organizers are defined in the 
 
 ## 2. Functional requirements and acceptance criteria
 
-| ID | User story | Acceptance criteria | QA |
-| --- | --- | --- | --- |
-| **FR-01 — Collection management** | **US-01:** As a user, I want to create and edit reusable collections so I can avoid rebuilding options. | **AC-01A:** A trimmed, nonempty name can be created and persists. **AC-01B:** Empty names and same-container duplicates are rejected; rename/delete reflect in the UI. **AC-01C:** Optional images are retained when a valid save succeeds. | QA-01 / QA-02 |
-| **FR-02 — Eligible randomization** | **US-02:** As a user, I want a neutral choice from options I currently allow. | **AC-02A:** The main flow chooses one child of the current level; hidden items or descendants of a hidden ancestor cannot win. **AC-02B:** No eligible children → empty-state feedback. **AC-02C:** The displayed result corresponds to the selected item. | QA-03 / QA-04 |
-| **FR-03 — Favorites, hidden and navigation** | **US-03:** As a user, I want to mark frequent choices and exclude others temporarily. | **AC-03A:** A hidden item or item under a hidden ancestor cannot be favorited. **AC-03B:** Hiding a parent clears favorites for that branch. **AC-03C:** A surviving favorite resolves to the current item ID/path after structural changes. | QA-05 / QA-06 |
-| **FR-04 — Persistence and recent history** | **US-04:** As a user, I want to reopen my sets and recent outcomes without re-entering them. | **AC-04A:** Items, images and eligible favorites persist across relaunch. **AC-04B:** History retains valid results within the 24-hour rule and excludes expired or invalid references. **AC-04C:** In the roulette flow, cancellation before reveal does not record an unseen result. | QA-07 / QA-11 |
-| **FR-05 — Organization and batch actions** | **US-05:** As a user, I want to reorganize multiple options safely. | **AC-05A:** Move/copy and multi-select actions operate on the selected items. **AC-05B:** Moving into oneself/descendants is rejected. **AC-05C:** Duplicate destination names require explicit resolution; no silent overwrite. | QA-08 |
-| **FR-06 — Portable backup and sharing** | **US-06:** As a user, I want to export and restore my collections without destroying existing data. | **AC-06A:** Backup exports tree, images, hidden state and eligible favorites; shared file omits favorites and hidden branches by default. **AC-06B:** Import shows a preview, adds independent copies with new IDs and resolves root-name collisions with suffixes. **AC-06C:** Invalid/unsupported/tampered files or a failed database save do not partially modify the library. | QA-09 / QA-10 |
-| **FR-07 — Presentation and image resilience** | **US-07:** As a user, I want understandable feedback even for large image-rich collections. | **AC-07A:** Classic and roulette present the same preselected winner. **AC-07B:** Reduce Motion skips the wheel; cancel/reveal are single-use state transitions. **AC-07C:** Image loading uses references/thumbnails rather than eagerly retaining every full image in folder models. | QA-11 / QA-12 |
+The IDs below are canonical across [Functional Analysis](FUNCTIONAL_ANALYSIS.md), [QA Traceability](QA_TRACEABILITY.md) and the [Case Study](../CASE_STUDY.md). These are retrospective acceptance specifications; tests are not assumed to have passed.
 
-**Historical scope note:** FR-01–FR-05 originate in the 1.0 concept and audited implementation. FR-06 and the later visual/pipeline details of FR-07 are evidenced in post-1.0 source. The precise inclusion of those changes in the public 1.1 build remains unverified.
+| Requirement | User story | Acceptance criteria | QA |
+| --- | --- | --- | --- |
+| **FR-01 — Maintain nested items** | **US-01:** As a collection owner, I want to create and edit items at any branch so that I can organize reusable choices. | **AC-01a:** Save a trimmed, nonempty name under the intended parent and see it after relaunch. **AC-01b:** Reject blank names and case-insensitive sibling duplicates; allow the same name elsewhere. | QA-01 |
+| **FR-02 — Visibility and eligibility** | **US-02:** As a decision maker, I want to hide unavailable options so that the draw stays relevant. | **AC-02a:** Draw from eligible visible direct children only; invalid/empty pools create no history. **AC-02b:** Hiding a parent excludes descendants, removes descendant favorites and blocks re-favoriting until visible. | QA-02 / QA-03 |
+| **FR-03 — Present and record decisions** | **US-03:** As a returning user, I want result styles and recent history so that I can revisit completed decisions. | **AC-03a:** Classic records on presentation, roulette on reveal; cancel before reveal or during preparation records nothing. **AC-03b:** History persists and is pruned after 24 hours; deleted items cannot be navigated to. | QA-04 / QA-05 / QA-13 |
+| **FR-04 — Discover collections** | **US-04:** As a library owner, I want favorites, search and presentation controls so that I can find items in a large tree. | **AC-04a:** Favorites navigate by ID after permitted changes. **AC-04b:** Case-insensitive name-prefix search returns matching paths; root and nested view/sort preferences persist independently. | QA-06 |
+| **FR-05 — Restructure and batch** | **US-05:** As a collection owner, I want batch operations so that I can reorganize without recreating options. | **AC-05a:** Reject same-container/self/descendant destinations; move preserves identity and copy creates new IDs. **AC-05b:** Confirm exact-name replacement; batch hide toggles each selected flag; completed batch additions remain after closing. | QA-07 / QA-08 |
+| **FR-06 — Visual assets** | **US-06:** As a visual organizer, I want images to survive edits and load responsively so that I can recognize options. | **AC-06a:** Failed replacement preserves prior image; copied branches retain shared image assets. **AC-06b:** On-demand thumbnails and supported legacy images remain readable. | QA-09 / QA-13 |
+| **FR-07 — Share and recover** | **US-07:** As a sender/recipient, I want portable files and preview so that I can transfer collections safely. | **AC-07a:** Backup includes hidden nodes/eligible favorites; sharing excludes hidden by default and omits favorites. **AC-07b:** Preview and additive import with new IDs/name suffixes; invalid files and failed DB imports roll back. | QA-10 / QA-11 |
+| **FR-08 — Decision context** | **US-08:** As a decision maker, I want optional notes so that useful details are available when an item wins. | **AC-08a:** Save/edit/clear notes and display on results; enforce 280 characters and 4,096 UTF-8 bytes. **AC-08b:** Preserve notes through moves, copies and archives; open older stores/archive nodes. | QA-12 |
+| **FR-09 — Conditional activation** | **US-09:** As a user, I want core workflows available when optional services are inactive so that I can keep using my library. | **AC-09a:** Reviewed defaults preserve batch tools and file sharing without purchase or hosted endpoint. **AC-09b:** Real purchase/legacy and hosted-link activation requires separate verified rollout. | QA-14 |
 
 ## 3. Business rules
 
@@ -45,14 +47,14 @@ Everyday deciders, social planners and structured organizers are defined in the 
 - Only visible direct children of the current level participate in the primary UI randomization.
 - Hidden descendants are excluded through their hidden ancestor.
 - A hidden branch cannot be favorited; hiding it removes existing favorites.
-- The recursive randomization helper in source is **not the default main-screen action**.
+- The recursive randomization helper in source is **not the default main-screen action**. Search and sort do not change the draw pool.
 
 ### Result lifecycle
 
 - The decision is selected before classic/roulette presentation.
 - Roulette animation does not alter the winner.
 - Cancel before reveal must not create an unseen history entry.
-- History expires after 24 hours and ignores references that no longer resolve.
+- History expires after 24 hours and ignores references that no longer resolve. Item notes can be displayed on the result; they are bounded to 280 characters and 4,096 UTF-8 bytes.
 
 ### Backup versus share
 
@@ -65,11 +67,11 @@ Everyday deciders, social planners and structured organizers are defined in the 
 | Import | Add independent copies | Add independent copies |
 | Existing data | Never silently overwritten | Never silently overwritten |
 
-Audited archive constraints: binary property list; versioned format; maximum **200 MiB**, **50,000 items** and **64 levels**. Import checks names, UUID uniqueness, image hashes and image decode bounds, then uses a transaction with rollback.
+Audited archive constraints: binary property list; versioned format; maximum **200 MiB**, **50,000 items** and **64 levels**. Version 1.1 archives include optional notes; history and app preferences are not exported. Import checks names, UUID uniqueness, image hashes and image decode bounds, then uses a transaction with rollback.
 
 ### Optional sharing links
 
-A client and Cloudflare Worker prototype exists for expiring shared links, but its own README states **not deployed or enabled**. It is **outside the verified live product scope**.
+A client and Cloudflare Worker prototype exists for expiring shared links, but its own README states **not deployed or enabled**. StoreKit/Plus preparation also exists with default-off configuration. Neither is claimed as an active paid or hosted service.
 
 ## 4. Non-functional requirements and limitations
 
@@ -87,24 +89,27 @@ The historical PRD's **under-300-ms** randomization objective is a **target**, n
 
 ## 5. Retrospective prioritization
 
-**Proposed P0:** FR-01 creation/persistence, FR-02 eligibility, FR-03 hidden/favorites integrity, FR-04 history validity, FR-05 destructive/move operations, FR-06 import rollback and malformed files.
+**Proposed P0:** FR-01 creation/persistence, FR-02 eligibility and hidden/favorites integrity, FR-03 history consistency, FR-05 destructive/move replacement atomicity, FR-07 import rollback and malformed files.
 
-**Proposed P1:** FR-07 visual preferences, image pipeline and large-collection responsiveness; optional sharing convenience.
+**Proposed P1:** FR-03 visual preferences, FR-04 discovery, FR-06 image pipeline and large-collection responsiveness, FR-08 notes compatibility. **P2:** FR-09 optional service rollout.
 
 This is a suggested risk-based order for a regression backlog, **not historical Jira evidence**.
 
 ## 6. Success measures (proposed, not measured)
 
-The original PRD proposes first-session activation, decisions/session, repeat use, Day-7/Day-30 retention and decision-completion rate. No corresponding production analytics were supplied. A future instrumented release could track these metrics only with an explicit privacy and measurement plan.
+The original PRD proposes first-session activation, decisions/session, repeat use, Day-7/Day-30 retention and decision-completion rate. No corresponding production analytics were supplied. A future instrumented release could track these metrics only with an explicit privacy and measurement plan. The historical PRD is retained as a product hypothesis document, not a measured KPI report.
 
 ## 7. Release evidence to reconcile
 
-To attribute post-1.0 features to **1.1**, capture:
+The App Store's Spanish version history lists **1.1 on 8 December 2026** and advertises roulette, collection-file sharing, backup/import, item notes and interface improvements. The latest audited source commit `19a544d` updates the app target to **1.1/build 2** and adds a notes-enabled Core Data model with compatibility test source.
 
-- App Store Connect version/build identifier and release notes.
-- Matching source commit and `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` values.
-- TestFlight/App Store distribution evidence for that build.
-- Confirmed inclusion or exclusion of backup/import, roulette and any sharing mode.
-- Executed test results and device checks for the exact build.
+Still to verify for exact release provenance:
 
-**Next:** [Functional workflows and edge cases](FUNCTIONAL_ANALYSIS.md) · [QA matrix](QA_TRACEABILITY.md).
+- Signed App Store build / App Store Connect build number and matching source SHA.
+- Full current Swift Testing/XCTest execution results and device regression for the signed candidate.
+- Install-over-existing-data migration, paired-device archive exchange, VoiceOver and permission handling.
+- Any later activation of Plus or remote links; neither is claimed live.
+
+**Known functional risk:** a confirmed replacement in ordinary move/copy can perform multiple writes and leave partial changes after a later persistence failure. This differs from the transactional archive importer and is a **proposed P0 improvement**, not a completed fix.
+
+**Next:** [Functional workflows and edge cases](FUNCTIONAL_ANALYSIS.md) · [QA matrix](QA_TRACEABILITY.md) · [PRD review](PRD_REVIEW.md).
