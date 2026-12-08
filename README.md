@@ -1,18 +1,24 @@
 # Randomitas — Product Portfolio
 
-**Independent iOS product · Decision workflows · Product / Functional Analysis / QA / Delivery**
+**Independent iOS product · Functional Analysis · Product Ownership · QA · Delivery**
 
-**Start here:** **[Read the complete product case study](CASE_STUDY.md)**
+**Start here: [Read the Randomitas 1.0 → 1.1 Product Case Study](CASE_STUDY.md)**
 
-| Portfolio artifact | What it covers |
+Randomitas is a published iPhone/iPad app for organizing reusable options and making recurring decisions. The **1.1 release** adds roulette results, item notes, file sharing, backup/import and interface refinements, as advertised in the [Spanish App Store version history](https://apps.apple.com/es/app/randomitas/id6761005880).
+
+| Portfolio artifact | What it demonstrates |
 | --- | --- |
-| **[Product case study](CASE_STUDY.md)** | User problem, MVP, later source evolution, product decisions, trade-offs, evidence and lessons |
-| [Retrospective requirements](docs/REQUIREMENTS.md) | Seven functional requirements, user stories, acceptance criteria and scope |
-| [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md) | Core workflows, hierarchy/eligibility rules, backup/import and edge cases |
-| [QA and traceability](docs/QA_TRACEABILITY.md) | Twelve scenarios, source-vs-execution status, traceability and release-readiness |
-| [Published iOS app](https://apps.apple.com/ar/app/randomitas/id6761005880) | Public product listing |
+| **[Product Case Study](CASE_STUDY.md)** | Problem, MVP, release evolution, product decisions, trade-offs and evidence |
+| [PRD Review](docs/PRD_REVIEW.md) | Historical 1.0 intent versus audited 1.1 behavior |
+| [Functional Requirements](docs/REQUIREMENTS.md) | **9** retrospective requirements, user stories and acceptance criteria |
+| [Functional Analysis](docs/FUNCTIONAL_ANALYSIS.md) | Decision, hierarchy, visibility, note, portability and recovery workflows |
+| [QA & Traceability](docs/QA_TRACEABILITY.md) | **14** scenarios, source-vs-execution status, release gates |
+| [CV Evidence](docs/CV_EVIDENCE.md) | Defensible bullets for BA, PO, Product Ops and Delivery |
+| [Published iOS app](https://apps.apple.com/es/app/randomitas/id6761005880) | 1.0 and 1.1 public version history |
 
-**Documentation note:** The creator confirmed Randomitas 1.1 is published. The audited private source snapshot ends in October 2026 and still declares marketing version 1.0, so exact 1.1 feature inclusion remains unverified. The later-source documentation is retrospective. The **original 1.0 PRD remains intact below** as historical evidence.
+**Evidence and privacy:** This is a retrospective, evidence-based portfolio. The December 2026 audit reviewed private source at `19a544d` (1.1/build 2). The App Store confirms the major advertised features, but exact signed-build provenance, full-suite execution and user/business metrics were not independently verified. Hosted sharing links and Plus preparation are **not claimed live**. No private source code or credentials are published here.
+
+**The original 1.0 Product Requirements Document remains intact below**, separated from the current portfolio. Its personas, KPI targets and future opportunities are historical hypotheses, not validated outcomes.
 
 ---
 
