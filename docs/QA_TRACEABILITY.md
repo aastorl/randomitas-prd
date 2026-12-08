@@ -1,9 +1,9 @@
 # Randomitas — QA, Traceability and Release Readiness
 
-**Status:** Retrospective portfolio artifact based on historical 1.0 requirements and a private October 2026 source snapshot.  
+**Status:** Retrospective portfolio artifact based on historical 1.0 requirements, the audited 1.1 source at `19a544d` (8 December 2026) and App Store release notes.  
 [Case study](../CASE_STUDY.md) · [Requirements](REQUIREMENTS.md) · [Functional analysis](FUNCTIONAL_ANALYSIS.md)
 
-> **Execution distinction:** Unit/UI test **source** exists in the private repository. A September 2026 image-pipeline note reports **34 passing unit/integration tests in its isolated validation**, but the temporary result bundles were not reopened. The **current full suite and the public 1.1 build were not executed or reconciled in this portfolio audit**. The scenarios below are a traceable regression plan, not 12 claimed passes.
+> **Execution distinction:** The private source includes Swift Testing/XCTest test suites, but test presence does not prove execution. The December audit found an isolated iPad simulator smoke log reporting **1 passed / 0 failed** and an executed **6-test mocked Worker suite**; neither establishes a clean full app suite or a deployed service. A September image-pipeline note reports **34 passing tests**, with its original result bundles unavailable for reopening. The 14 QA scenarios below are a traceable regression plan, not 14 claimed passes.
 
 ## 1. Validation approach
 
@@ -16,34 +16,40 @@ Record **app version/build, source SHA, OS/device, locale, scenario ID, fixture,
 
 ## 2. QA scenarios
 
-| ID | Coverage/status | Scenario and expected result |
+**Evidence key:** **S** = test source exists; **E** = observed narrow execution; **M** = proposed manual/UAT; **A** = new automation recommended; **R** = release gate. All cases require explicit execution evidence for the signed release candidate.
+
+| ID | Coverage | Scenario and expected result |
 | --- | --- | --- |
-| **QA-01** | **Source and proposed UI validation; execution unverified** | Create a root and nested item, relaunch, edit and delete. Valid items persist; changes render correctly. |
-| **QA-02** | **Proposed UI validation; unrun** | Blank/whitespace name, duplicate sibling, canceled image picker and denied camera/photo access. Reject invalid creation and recover without corrupting saved data. |
-| **QA-03** | **Existing test source; current execution unverified** | Randomize a mixed visible/hidden set and a branch under a hidden ancestor. No hidden item wins; current-level scope is respected. |
-| **QA-04** | **Proposed UI validation; unrun** | Randomize an empty or all-hidden collection, a single candidate and a large set. Empty shows feedback; one candidate returns that item; no false result. |
-| **QA-05** | **Existing favorites/path test source; current execution unverified** | Favorite visible item, hide its parent, then unhide. Favorites for hidden branch are removed; hidden descendants cannot be newly favorited. |
-| **QA-06** | **Existing favorites/path test source + proposed UI validation; current execution unverified** | Move, reorder and delete a nested favorite. Remaining favorites navigate by resolved UUID/path; stale references do not target the wrong item. |
-| **QA-07** | **Existing history/persistence source + proposed relaunch validation; current execution unverified** | Save result, relaunch before/after 24 hours, then delete referenced item. Only valid, unexpired entries appear. |
-| **QA-08** | **Existing selection/batch UI test source + proposed conflict validation; current execution unverified** | Batch add/move/copy/hide/delete; attempt move into own descendant; trigger same-name destination conflict. Enforce safety and confirmation. |
-| **QA-09** | **Existing `ArchiveTests.swift` source; current execution unverified** | Export backup with nested images, hidden items and favorites; import into a second store. Validate portable images, new IDs, preserved state and root-name suffixes. |
-| **QA-10** | **Existing `ArchiveTests.swift` source; current execution unverified** | Corrupt/unsupported file, duplicate IDs, missing/tampered image, over-limit depth/size and failed database save. No partial import; rollback and image cleanup. |
-| **QA-11** | **Existing `ShuffleVisualTests.swift` source; current execution unverified** | Classic/roulette choose the same preselected winner; cancel before reveal does not record history; Reduce Motion bypasses spin; style persists per folder. |
-| **QA-12** | **Recorded isolated simulator validation + proposed device UAT** | Compare reference-based image loading and thumbnails under controlled fixtures; test large Gallery/Grid, legacy images, copy/delete, relaunch and camera import on device. |
+| **QA-01** | S partial, M | Create/edit nested items, relaunch; reject blank and case-insensitive duplicate sibling names, allow same name elsewhere. |
+| **QA-02** | S, M | One visible child among hidden siblings, invalid/hidden paths, all-hidden pool. Only eligible direct child can win; empty pool records nothing. |
+| **QA-03** | S partial, M | Hide parent with favorite; descendants become ineligible and favorites are removed; directly hidden descendants remain excluded after parent unhide. |
+| **QA-04** | S partial, M | Classic and roulette result lifecycle, rapid taps, cancellation before reveal or during preparation. One revealed result → one history entry; cancelled result → none. |
+| **QA-05** | M, A | Relaunch with fresh/expired history; move/delete a referenced item. Apply 24-hour cleanup and UUID path resolution. |
+| **QA-06** | S partial, M | Favorites after move/reorder/delete; case-insensitive prefix search including hidden match; root and nested sort/view preferences persist independently. |
+| **QA-07** | S, M | Move/copy nested branch; reject same container, self, descendant or disappeared destination; move keeps IDs, copy assigns new IDs. |
+| **QA-08** | S partial, M, A | Batch hide/delete/add, collision replacement confirmation/cancel and injected mid-replacement write failure. Characterize partial-write risk rather than claiming atomicity. |
+| **QA-09** | S, M | Missing/legacy images, failed replacement, image shared by copied branch, on-demand thumbnails and failed archive export with missing image. |
+| **QA-10** | S, M | Backup vs selected-branch share with hidden items, notes, images and favorites; explicit hidden opt-in and overlapping selections. |
+| **QA-11** | S, M | Preview/cancel and additive import with case-insensitive root collision; reject invalid/oversized/tampered archive and roll back failed database save. |
+| **QA-12** | S, E partial, M | Create/edit/clear 280-character notes; result display, multibyte bounds, move/copy, archive round-trip and legacy store/archive compatibility. |
+| **QA-13** | S partial, M, A | Reduce Motion, VoiceOver reveal/cancel, image-heavy Gallery/Grid and roulette threshold above 10 candidates on device. |
+| **QA-14** | S, E mock only, R | Confirm Plus/hosted links default off; test any later activation with real entitlements, endpoint, consent, quota and expiry before rollout. |
 
 ## 3. Requirement-to-test matrix
 
-| Requirement | Story | Acceptance criteria | QA | Source references in private repository |
-| --- | --- | --- | --- | --- |
-| **FR-01** Collection management | US-01 | AC-01A / B / C | QA-01 / QA-02 | `NewFolderSheet.swift`, `FolderRepository.swift`, `FolderNameValidator.swift` |
-| **FR-02** Eligible randomization | US-02 | AC-02A / B / C | QA-03 / QA-04 | `RandomizerService.swift`, `ShuffleVisualStyle.swift`, `FolderDetailView.swift` |
-| **FR-03** Favorites/hidden | US-03 | AC-03A / B / C | QA-05 / QA-06 | `FavoritesService.swift`, `HiddenFoldersService.swift`, `FavoritesAndPathTests.swift` |
-| **FR-04** Persistence/history | US-04 | AC-04A / B / C | QA-07 / QA-11 | `CoreDataStack.swift`, `HistoryStore.swift`, `ShuffleVisualTests.swift` |
-| **FR-05** Organization/batch | US-05 | AC-05A / B / C | QA-08 | `FolderOperationsService.swift`, `MoveCopySheet.swift`, `SelectionModeTests.swift`, `BatchAddModeUITests.swift` |
-| **FR-06** Backup/share | US-06 | AC-06A / B / C | QA-09 / QA-10 | `RandomitasArchive.swift`, `ArchiveImporter.swift`, `ArchiveSheet.swift`, `ArchiveTests.swift` |
-| **FR-07** Visual/image resilience | US-07 | AC-07A / B / C | QA-11 / QA-12 | `ShuffleResultSheet.swift`, `ImageStore.swift`, `ImagePipelineTests.swift`, `ShuffleVisualTests.swift` |
+| Requirement / story | Acceptance criteria | QA | Audited private source reference |
+| --- | --- | --- | --- |
+| **FR-01 / US-01** | AC-01a, AC-01b | QA-01 | `FolderNameValidator.swift`, `NewFolderSheet.swift`, `EditElementSheet.swift` |
+| **FR-02 / US-02** | AC-02a, AC-02b | QA-02 / QA-03 | `ShuffleVisualStyle.swift`, `FavoritesService.swift`, `ShuffleVisualTests.swift` |
+| **FR-03 / US-03** | AC-03a, AC-03b | QA-04 / QA-05 / QA-13 | `ShuffleResultSheet.swift`, `HistoryService.swift`, `ShuffleVisualTests.swift` |
+| **FR-04 / US-04** | AC-04a, AC-04b | QA-06 | `FolderTree.swift`, `FolderPreferencesStore.swift`, `FavoritesAndPathTests.swift` |
+| **FR-05 / US-05** | AC-05a, AC-05b | QA-07 / QA-08 | `MoveCopySheet.swift`, `FolderRepository.swift`, `SelectionModeTests.swift` |
+| **FR-06 / US-06** | AC-06a, AC-06b | QA-09 / QA-13 | `ImageStore.swift`, `FolderImageView.swift`, `ImagePipelineTests.swift` |
+| **FR-07 / US-07** | AC-07a, AC-07b | QA-10 / QA-11 | `RandomitasArchive.swift`, `ArchiveImporter.swift`, `ArchiveTests.swift` |
+| **FR-08 / US-08** | AC-08a, AC-08b | QA-12 | `ItemNoteField.swift`, `ResultSheet.swift`, `ItemNoteTests.swift` |
+| **FR-09 / US-09** | AC-09a, AC-09b | QA-14 | `PlusStore.swift`, `SharedLinksService.swift`, `PlusStoreTests.swift`, `SharedLinksTests.swift` |
 
-These paths identify audited **private** source evidence. They are not links to publicly shared code.
+Source references are basenames of files in the audited private repository; they are not public code links. See [Functional Analysis](FUNCTIONAL_ANALYSIS.md) for precise workflows and [Requirements](REQUIREMENTS.md) for full acceptance criteria.
 
 ## 4. Representative acceptance scenarios
 
@@ -79,12 +85,12 @@ These are **test specifications**, not captured execution transcripts.
 
 ## 5. Risk-based regression order
 
-1. **P0 — Trust in the decision:** eligible set, hidden ancestry, result/history consistency.
-2. **P0 — Data integrity:** create/edit/delete, persistence, move/copy cycle prevention, favorites after tree changes.
-3. **P0 — Portability:** archive validation, duplicate handling, transactional import, failed-image cleanup.
-4. **P1 — Visual presentation:** roulette cancel/reveal, Reduce Motion, accessibility, large candidate sets.
-5. **P1 — Images:** thumbnail reuse, Gallery/Grid, legacy migration and physical-device image permissions.
-6. **Separate prototype:** remote link sharing, deployment/security/cost review before release.
+1. **P0 — Decision trust:** eligible set, hidden ancestry, result/history consistency.
+2. **P0 — Data integrity:** persistence, favorites after tree changes, move/copy cycle prevention and **partial-write replacement risk**.
+3. **P0 — Portability:** archive validation, additive import, transactional rollback, missing-image cleanup and notes compatibility.
+4. **P1 — Visual and accessibility:** roulette cancel/reveal, Reduce Motion, VoiceOver, large candidate sets.
+5. **P1 — Images:** thumbnail reuse, Gallery/Grid, legacy migration and device image permissions.
+6. **Separate future activation:** hosted links and Plus require deployment/security/billing verification.
 
 ## 6. Recorded image-pipeline evidence
 
@@ -99,25 +105,24 @@ It also reports **34 passing unit/integration tests** for the image optimization
 
 ## 7. Release-readiness checklist
 
-The following is a **proposed gate**, not an assertion that it was completed for 1.1.
+**Proposed gates, not a historically completed sign-off:**
 
-- [ ] Obtain App Store Connect release notes and version/build for Randomitas 1.1.
-- [ ] Identify the exact source SHA corresponding to the signed 1.1 build; reconcile the reviewed project marker `MARKETING_VERSION = 1.0`.
-- [ ] Confirm which post-1.0 capabilities are in that build: roulette, backup/import, sharing and image pipeline.
-- [ ] Run and preserve complete Swift Testing / XCTest results for the matching revision.
-- [ ] Test create, hide, favorite, move/copy, shuffle and history flows on supported devices.
-- [ ] Test backup/share/import with malformed files and install-over-existing-data migration.
-- [ ] Validate Spanish/English UI, accessibility and camera/photo permissions.
-- [ ] Confirm no remote link-sharing service is claimed live without deployment evidence.
-- [ ] Record known issues, acceptance decisions and App Store distribution evidence.
+- [x] App Store Spanish version history lists **1.1 (8 December 2026)** with roulette, file sharing, backup/import, notes and UI refinements.
+- [x] Audited source commit `19a544d` declares **1.1/build 2** for the app target.
+- [ ] Link signed App Store binary / App Store Connect build record to the exact source SHA.
+- [ ] Run and preserve complete Swift Testing / XCTest results for the matching release candidate.
+- [ ] Verify on-device install-over-1.0 migration, old images and notes-enabled Core Data model.
+- [ ] Test two-device file exchange, malformed archives, cancellation and non-destructive import.
+- [ ] Validate VoiceOver, Reduce Motion, localization and camera/photo permissions.
+- [ ] Verify optional remote sharing and Plus remain disabled unless separately approved and tested.
 
 ## 8. Evidence limits
 
-**Established by reviewed source:** implementation paths for core collection logic, roulette, archive import, favorites, image pipeline and tests.
+**Established by reviewed source:** implementation paths for core collection logic, roulette, archive import, item notes, Core Data migration, favorites, image pipeline and tests.
 
 **Reported by an internal test note:** specific simulator timings and 34 passing tests for a September 2026 isolated image-pipeline run.
 
-**Not established by this audit:** execution of the current full suite, measured product adoption/retention, deployed remote sharing links or the exact feature-to-build mapping for the published 1.1 release.
+**Observed narrow execution:** 6 mocked Worker tests and a 1-case iPad simulator smoke log; neither proves a complete release regression. **Not established:** execution of the current full app suite, measured adoption/retention, deployed remote sharing links, active Plus billing or signed-build-to-commit provenance.
 
 ---
 
