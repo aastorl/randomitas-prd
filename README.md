@@ -1,3 +1,21 @@
+# Randomitas — Product Portfolio
+
+**Independent iOS product · Decision workflows · Product / Functional Analysis / QA / Delivery**
+
+**Start here:** **[Read the complete product case study](CASE_STUDY.md)**
+
+| Portfolio artifact | What it covers |
+| --- | --- |
+| **[Product case study](CASE_STUDY.md)** | User problem, MVP, later source evolution, product decisions, trade-offs, evidence and lessons |
+| [Retrospective requirements](docs/REQUIREMENTS.md) | Seven functional requirements, user stories, acceptance criteria and scope |
+| [Functional analysis](docs/FUNCTIONAL_ANALYSIS.md) | Core workflows, hierarchy/eligibility rules, backup/import and edge cases |
+| [QA and traceability](docs/QA_TRACEABILITY.md) | Twelve scenarios, source-vs-execution status, traceability and release-readiness |
+| [Published iOS app](https://apps.apple.com/ar/app/randomitas/id6761005880) | Public product listing |
+
+**Documentation note:** The creator confirmed Randomitas 1.1 is published. The audited private source snapshot ends in October 2026 and still declares marketing version 1.0, so exact 1.1 feature inclusion remains unverified. The later-source documentation is retrospective. The **original 1.0 PRD remains intact below** as historical evidence.
+
+---
+
 # Randomitas - Product Requirements Document
 
 ## Document Overview
