@@ -1,21 +1,21 @@
 # Randomitas — Functional Analysis
 
-**Scope:** Historical 1.0 PRD plus later private source snapshot at `543bf26` (27 October 2026). Retrospective analysis, not a contemporaneous sign-off.  
+**Scope:** Historical 1.0 PRD plus audited private source snapshot at `19a544d` (8 December 2026), which prepares Randomitas **1.1/build 2**. The Spanish App Store lists 1.1; exact signed-build provenance remains unverified. Retrospective analysis, not contemporaneous sign-off.  
 [Case study](../CASE_STUDY.md) · [Requirements](REQUIREMENTS.md) · [QA traceability](QA_TRACEABILITY.md)
 
 ## 1. Actors and systems
 
 | Actor/system | Responsibility |
 | --- | --- |
-| Decision maker | Creates reusable options, sets visibility, selects an outcome |
-| Organizer | Maintains hierarchy, favorites, images, sort/view preferences and batch actions |
+| Decision maker | Creates reusable options and notes, sets visibility, selects an outcome |
+| Organizer | Maintains hierarchy, favorites, images, notes, sort/view preferences and batch actions |
 | Sender | Creates a portable backup or shares selected branches |
 | Recipient | Previews and imports a portable collection without overwriting existing data |
 | iOS application | Validates operations, renders results, handles accessibility and error states |
-| Core Data / filesystem | Persists tree, favorites, history and images locally |
+| Core Data / filesystem | Persists tree, optional notes, favorites, history and images locally |
 | Optional link-sharing prototype | Code exists for remote expiring links; **not deployed/enabled** in reviewed repository |
 
-## 2. Workflow A — Build and maintain a collection
+## 2. Workflow A — Build and maintain a collection (FR-01, FR-05, FR-08)
 
 ```mermaid
 flowchart TD
@@ -37,20 +37,20 @@ flowchart TD
 
 - A reusable `FolderDetailView` supports root and nested levels.
 - The tree is stored in Core Data with parent/child relationships.
-- Optional images are stored in Application Support and referenced from the model.
+- Optional images are stored in Application Support and referenced from the model. **1.1 item notes** can be added, edited or cleared; note input is limited to 280 characters and 4,096 UTF-8 bytes.
 - List, Grid and Gallery presentations share the same underlying items.
 - Sort and view preferences are scoped to each folder via UserDefaults.
-- Batch add, multi-select and batch actions reduce repetitive management steps.
+- Batch add, multi-select and batch actions reduce repetitive management steps. Batch creation saves each item independently; closing retains completed additions.
 
 **Edge cases**
 
 - Blank name, duplicate sibling name, image picker cancellation or permission denial.
 - A path changes after moving/deleting a node; resolve stable identity by UUID.
 - Move into oneself/descendant would create a cycle; reject.
-- Destination-name conflict needs confirmation for move/copy; archive import instead suffixes root names.
+- Destination-name conflict needs confirmation for move/copy; archive import instead suffixes root names. **Confirmed replacement can perform multiple writes** and leave partial changes if a later save fails; this is a proposed P0 improvement, not a completed transactional guarantee.
 - A hidden ancestor prevents certain child operations and randomization.
 
-## 3. Workflow B — Randomize an eligible choice
+## 3. Workflow B — Randomize an eligible choice (FR-02, FR-03, FR-08)
 
 ```mermaid
 flowchart TD
@@ -91,7 +91,7 @@ flowchart TD
 - The history retention rule is **24 hours**.
 - Entries are checked for a still-valid item/path before display.
 
-## 4. Workflow C — Favorites and hidden state
+## 4. Workflow C — Favorites, hidden state and discovery (FR-02, FR-04)
 
 ```text
 Mark favorite → check current item and ancestors are visible
@@ -105,11 +105,13 @@ Hide parent → hide entire branch by context
   → restore visibility later if desired
 ```
 
-The audited later Favorites UI uses collapsible ancestor rows so users can locate a deeply nested favorite without losing context. Favorited items navigate; non-favorite ancestors act as structure.
+The audited 1.1 Favorites UI uses collapsible ancestor rows so users can locate a deeply nested favorite without losing context. Favorited items navigate; non-favorite ancestors act as structure.
+
+**Search rule:** global search matches a case-insensitive **name prefix**, traverses the tree and can surface hidden items for discovery, even though hidden items are not eligible for randomization. View/sort preferences are per root or collection and do not change the eligible draw pool.
 
 **Risk:** if paths are stored as array indices and a collection is reordered, a stale index may lead to the wrong item. The source compensates with UUID-based resolution for favorites and validation for history. Regression checks should exercise reorder, move and delete.
 
-## 5. Workflow D — Portable backup, share and import
+## 5. Workflow D — Portable backup, share and import (FR-07, FR-08)
 
 ```mermaid
 flowchart TD
@@ -129,8 +131,8 @@ flowchart TD
     Transaction -->|Failure| Rollback[Rollback DB and clean imported images]
 ```
 
-**Backup:** includes full tree, images, hidden state and eligible favorites.  
-**Shared file:** selected branches, favorites excluded and hidden content omitted unless the sender explicitly opts in.
+**Backup:** includes full tree, images, optional notes, hidden state and eligible favorites.  
+**Shared file:** selected branches and optional notes, favorites excluded and hidden content omitted unless the sender explicitly opts in. A selected descendant of a hidden ancestor remains protected by the hidden opt-in rule.
 
 **Validation constraints in source**
 
@@ -139,21 +141,21 @@ flowchart TD
 - No duplicate item UUIDs or blank names.
 - Every referenced image must be present, hash-matched and decodable within image dimension bounds.
 - Existing root names are preserved; imported duplicates receive a suffix and **new UUIDs**.
-- Database import is transactional; failed saves trigger rollback and image cleanup.
+- Database import is transactional; failed saves trigger rollback and image cleanup. **This guarantee applies to archive import, not ordinary multi-write move/copy replacement.**
 
-**Optional link mode:** the repository contains client/Worker code for expiring HTTPS links, with a 50 MiB upload cap and seven-day expiry design. Its README explicitly states **not deployed or enabled**. Treat this as a prepared prototype, not an available user journey.
+**Optional link mode:** the repository contains client/Worker code for expiring HTTPS links, with a 50 MiB upload cap and seven-day expiry design. Its README explicitly states **not deployed or enabled**. **Plus/StoreKit preparation** is also default-off. Treat both as future activation work, not live paid/hosted user journeys (FR-09).
 
 ## 6. State and persistence map
 
 | Data | Storage | Integrity rule |
 | --- | --- | --- |
-| Nested item tree | Core Data `FolderEntity` | Parent/child relationship; IDs stable across edits |
+| Nested item tree and notes | Core Data `FolderEntity` (notes-enabled model in 1.1) | Parent/child relationship; IDs stable across edits; note bounded to 280 characters and 4,096 UTF-8 bytes |
 | Favorites | Core Data `FolderFavoritesEntity` | Visible and resolvable items only |
 | Recent decisions | Core Data `HistoryEntity` | 24-hour expiry and reference validation |
 | Images | Application Support via `ImageStore` | Referenced by stored image key; thumbnail loading on demand |
 | Sort, view, shuffle style | UserDefaults per folder/root | Invalid style falls back to Classic |
 | Current search/selection/sheets | Ephemeral SwiftUI state | Not assumed persistent |
-| Export files | Temporary export folder | Cleanup of old exports; user must save backups externally |
+| Export files | Temporary export folder | Cleanup of old exports; user must save backups externally; history/preferences not included |
 
 **Architecture:** `RandomitasViewModel` orchestrates `FolderRepository`, `FolderOperationsService`, `FavoritesService`, `HiddenFoldersService`, `HistoryService`, `ImageStore` and archive services. The UI uses `NavigationStack` with numeric paths; UUID-based lookups protect long-lived references.
 
@@ -166,12 +168,12 @@ The repository includes `docs/image-performance-2026-09-15.md`, recording contro
 | 100 | 11.46 ms | 2.50 ms |
 | 1,000 | 112.39 ms | 31.46 ms |
 
-This measures **isolated collection loading** with deterministic image fixtures on an iPhone 16 simulator (iOS 26), not app startup, UI frame rate or real-user behavior. The same note reports 34 passing tests for the image optimization run, but its temporary `.xcresult` artifacts were not reopened in this portfolio audit.
+This measures **isolated collection loading** with deterministic image fixtures on an iPhone 16 simulator (iOS 26), not app startup, UI frame rate or real-user behavior. The same note reports 34 passing tests for the image optimization run, but its temporary `.xcresult` artifacts were not reopened in this portfolio audit. The December audit also observed **6 passing mocked Worker tests** and a narrow **1-case iPad simulator smoke log**, neither a full app regression result nor proof of a deployed service.
 
 ## 8. Suggested regression priorities
 
-- **P0:** collection persistence, hidden eligibility, favorites integrity, move/copy cycles, backup import safety and history correctness.
-- **P1:** visual styles, Reduce Motion, image thumbnails, search and view/sort preferences.
-- **Separate prototype:** remote share links, requiring deployment, billing/security and two-device testing before any release claim.
+- **P0:** collection persistence, hidden eligibility, favorites integrity, move/copy cycles **and replacement partial-write risk**, backup import safety and history correctness.
+- **P1:** visual styles, Reduce Motion, image thumbnails, search, view/sort preferences and **1.1 notes migration/compatibility**.
+- **P2 / separate prototype:** remote share links and Plus, requiring deployment, billing/security, entitlement and two-device testing before any activation claim.
 
-See [QA traceability](QA_TRACEABILITY.md) for scenario IDs and release evidence.
+See [Requirements](REQUIREMENTS.md) for the canonical **FR-01–FR-09 / US-01–US-09 / AC-01a–AC-09b** definitions, and [QA traceability](QA_TRACEABILITY.md) for **QA-01–QA-14** and release evidence.
